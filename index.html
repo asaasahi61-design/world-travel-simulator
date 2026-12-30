@@ -1,0 +1,317 @@
+
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>世界旅行シミュレーター Ver.4</title>
+<style>
+body {
+  font-family: sans-serif;
+  background: #eaf6ff;
+  margin: 0;
+  padding: 15px;
+  color: #243447;
+}
+h1 { text-align: center; color: #1769aa; }
+h2 { color: #1769aa; }
+.panel {
+  background: white;
+  padding: 15px;
+  margin: 15px 0;
+  border-radius: 14px;
+  box-shadow: 0 2px 7px #0002;
+}
+.map {
+  width: 100%;
+  border-radius: 10px;
+}
+select, button {
+  width: 100%;
+  box-sizing: border-box;
+  font-size: 16px;
+  padding: 12px;
+  border-radius: 9px;
+  border: 1px solid #9bbbd3;
+  margin: 5px 0;
+}
+button {
+  background: #1684d8;
+  color: white;
+  border: none;
+}
+button:active { background: #075b9c; }
+#photos {
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: 12px;
+}
+.photo-card {
+  border: 1px solid #ddd;
+  border-radius: 10px;
+  overflow: hidden;
+  background: #fff;
+}
+.photo-card img {
+  width: 100%;
+  display: block;
+  min-height: 150px;
+  object-fit: cover;
+  background: #eee;
+}
+.photo-card p { padding: 0 10px; }
+.small { font-size: 12px; color: #666; }
+</style>
+</head>
+<body>
+
+<h1>🌍 世界旅行シミュレーター Ver.4</h1>
+
+<div class="panel">
+<h2>🗺️ 世界の国旗地図</h2>
+<img class="map"
+src="https://commons.wikimedia.org/wiki/Special:FilePath/Flag_map_of_the_World.svg"
+alt="世界の国旗地図">
+<p class="small">地図：Wikimedia Commons</p>
+</div>
+
+<div class="panel">
+<h2>✈️ 旅行する国を選ぼう！</h2>
+<select id="country">
+<option value="日本">🇯🇵 日本</option>
+<option value="アメリカ">🇺🇸 アメリカ</option>
+<option value="フランス">🇫🇷 フランス</option>
+<option value="イタリア">🇮🇹 イタリア</option>
+<option value="ポーランド">🇵🇱 ポーランド</option>
+<option value="ドイツ">🇩🇪 ドイツ</option>
+<option value="ブラジル">🇧🇷 ブラジル</option>
+<option value="エジプト">🇪🇬 エジプト</option>
+<option value="韓国">🇰🇷 韓国</option>
+<option value="オーストラリア">🇦🇺 オーストラリア</option>
+<option value="スペイン">🇪🇸 スペイン</option>
+<option value="スイス">🇨🇭 スイス</option>
+<option value="メキシコ">🇲🇽 メキシコ</option>
+<option value="タイ">🇹🇭 タイ</option>
+<option value="中華人民共和国">🇨🇳 中華人民共和国</option>
+<option value="中華民国（台湾）">🇹🇼 中華民国（台湾）</option>
+<option value="インド">🇮🇳 インド</option>
+</select>
+<button onclick="travel()">この国へ旅行する！</button>
+</div>
+
+<div class="panel" id="info">
+<h2>🏙️ 国・地域の情報</h2>
+<p>国を選んで旅行ボタンを押してね！</p>
+</div>
+
+<div class="panel">
+<h2>📸 観光地の写真</h2>
+<div id="photos">
+<p>旅行先を選ぶと写真が表示されます。</p>
+</div>
+</div>
+
+<div class="panel">
+<h2>🎒 旅行記録</h2>
+<p>訪問した国・地域：<b id="count">0</b>か所</p>
+<ul id="history"></ul>
+</div>
+
+<script>
+const countries = {
+"日本": {
+flag:"🇯🇵", capital:"東京",
+language:"日本語", currency:"日本円",
+places:[
+["富士山","日本を代表する美しい山","Mount Fuji Japan"],
+["清水寺","京都にある有名なお寺","Kiyomizu dera Kyoto"]
+]},
+"アメリカ": {
+flag:"🇺🇸", capital:"ワシントンD.C.",
+language:"英語", currency:"米ドル",
+places:[
+["自由の女神","ニューヨークの有名な記念像","Statue of Liberty New York"],
+["グランドキャニオン","壮大な渓谷","Grand Canyon USA"]
+]},
+"フランス": {
+flag:"🇫🇷", capital:"パリ",
+language:"フランス語", currency:"ユーロ",
+places:[
+["エッフェル塔","パリを代表する塔","Eiffel Tower Paris"],
+["ルーヴル美術館","有名な美術館","Louvre Museum Paris"]
+]},
+"イタリア": {
+flag:"🇮🇹", capital:"ローマ",
+language:"イタリア語", currency:"ユーロ",
+places:[
+["コロッセオ","古代ローマの円形闘技場","Colosseum Rome"],
+["ピサの斜塔","傾いていることで有名な塔","Leaning Tower of Pisa"]
+]},
+"ポーランド": {
+flag:"🇵🇱", capital:"ワルシャワ",
+language:"ポーランド語", currency:"ズウォティ",
+places:[
+["ワルシャワ旧市街","歴史ある美しい街並み","Warsaw Old Town Poland"],
+["ヴァヴェル城","クラクフの歴史的なお城","Wawel Castle Krakow"]
+]},
+"ドイツ": {
+flag:"🇩🇪", capital:"ベルリン",
+language:"ドイツ語", currency:"ユーロ",
+places:[
+["ブランデンブルク門","ベルリンの有名な門","Brandenburg Gate Berlin"],
+["ノイシュヴァンシュタイン城","美しい山の中のお城","Neuschwanstein Castle"]
+]},
+"ブラジル": {
+flag:"🇧🇷", capital:"ブラジリア",
+language:"ポルトガル語", currency:"レアル",
+places:[
+["コルコバードのキリスト像","リオデジャネイロの巨大な像","Christ the Redeemer Brazil"],
+["イグアスの滝","大きな滝が連なる景勝地","Iguazu Falls Brazil"]
+]},
+"エジプト": {
+flag:"🇪🇬", capital:"カイロ",
+language:"アラビア語", currency:"エジプト・ポンド",
+places:[
+["ギザのピラミッド","古代エジプトの巨大建造物","Giza Pyramids Egypt"],
+["スフィンクス","有名な石像","Great Sphinx Giza"]
+]},
+"韓国": {
+flag:"🇰🇷", capital:"ソウル",
+language:"韓国語", currency:"ウォン",
+places:[
+["景福宮","ソウルにある歴史的な宮殿","Gyeongbokgung Palace Seoul"],
+["南山ソウルタワー","街を見渡せる展望タワー","N Seoul Tower"]
+]},
+"オーストラリア": {
+flag:"🇦🇺", capital:"キャンベラ",
+language:"英語", currency:"オーストラリア・ドル",
+places:[
+["シドニー・オペラハウス","海辺にある有名な建物","Sydney Opera House"],
+["グレートバリアリーフ","世界最大級のサンゴ礁","Great Barrier Reef"]
+]},
+"スペイン": {
+flag:"🇪🇸", capital:"マドリード",
+language:"スペイン語", currency:"ユーロ",
+places:[
+["サグラダ・ファミリア","バルセロナの有名な教会","Sagrada Familia Barcelona"],
+["アルハンブラ宮殿","グラナダの歴史的な宮殿","Alhambra Granada Spain"]
+]},
+"スイス": {
+flag:"🇨🇭", capital:"ベルン",
+language:"ドイツ語・フランス語・イタリア語・ロマンシュ語",
+currency:"スイス・フラン",
+places:[
+["マッターホルン","アルプスの有名な山","Matterhorn Switzerland"],
+["シャトー・ド・シヨン","湖畔にある美しいお城","Chillon Castle Switzerland"]
+]},
+"メキシコ": {
+flag:"🇲🇽", capital:"メキシコシティ",
+language:"スペイン語など", currency:"メキシコ・ペソ",
+places:[
+["チチェン・イッツァ","マヤ文明の遺跡","Chichen Itza Mexico"],
+["メキシコシティ大聖堂","歴史ある大聖堂","Mexico City Metropolitan Cathedral"]
+]},
+"タイ": {
+flag:"🇹🇭", capital:"バンコク",
+language:"タイ語", currency:"タイ・バーツ",
+places:[
+["ワット・アルン","川沿いの美しい寺院","Wat Arun Bangkok"],
+["ワット・プラケオ","有名な王宮寺院","Wat Phra Kaew Bangkok"]
+]},
+"中華人民共和国": {
+flag:"🇨🇳", capital:"北京",
+language:"中国語（標準中国語）", currency:"人民元",
+places:[
+["万里の長城","中国を代表する歴史的建造物","Great Wall of China"],
+["故宮","北京にある歴史的な宮殿","Forbidden City Beijing"]
+]},
+"中華民国（台湾）": {
+flag:"🇹🇼", capital:"台北",
+language:"中国語（標準中国語）", currency:"新台湾ドル",
+places:[
+["台北101","台北の有名な高層ビル","Taipei 101 Taiwan"],
+["九份","山あいにある歴史的な街並み","Jiufen Taiwan"]
+]},
+"インド": {
+flag:"🇮🇳", capital:"ニューデリー",
+language:"ヒンディー語・英語など", currency:"インド・ルピー",
+places:[
+["タージ・マハル","白い大理石で有名な建造物","Taj Mahal India"],
+["フマユーン廟","デリーにある歴史的な建物","Humayun Tomb Delhi"]
+]}
+};
+
+let visited = [];
+
+function travel() {
+const name = document.getElementById("country").value;
+const c = countries[name];
+
+document.getElementById("info").innerHTML = `
+<h2>${c.flag} ${name}</h2>
+<p>🏙️ 首都：${c.capital}</p>
+<p>🗣️ 公用語・主な言語：${c.language}</p>
+<p>💰 通貨：${c.currency}</p>
+<h3>📍 おすすめ観光地</h3>
+<p>${c.places.map(p => p[0]).join("・")}</p>
+`;
+
+if (!visited.includes(name)) {
+visited.push(name);
+document.getElementById("count").textContent = visited.length;
+const li = document.createElement("li");
+li.textContent = c.flag + " " + name;
+document.getElementById("history").appendChild(li);
+}
+
+showPhotos(c.places);
+}
+
+async function showPhotos(places) {
+const area = document.getElementById("photos");
+area.innerHTML = "<p>📷 写真を読み込んでいます...</p>";
+
+for (const place of places) {
+const card = document.createElement("div");
+card.className = "photo-card";
+card.innerHTML = `
+<img alt="${place[0]}の写真">
+<p><b>${place[0]}</b></p>
+<p>${place[1]}</p>
+<p class="small">写真：読み込み中...</p>
+`;
+area.appendChild(card);
+
+try {
+const query = encodeURIComponent(place[2]);
+const url =
+"https://commons.wikimedia.org/w/api.php?action=query" +
+"&generator=search&gsrsearch=" + query +
+"&gsrnamespace=6&gsrlimit=1&prop=imageinfo" +
+"&iiprop=url&iiurlwidth=700&format=json&origin=*";
+
+const response = await fetch(url);
+const data = await response.json();
+const pages = data.query && data.query.pages;
+const first = pages && Object.values(pages)[0];
+const image = first && first.imageinfo && first.imageinfo[0];
+
+if (image) {
+card.querySelector("img").src =
+image.thumburl || image.url;
+card.querySelector(".small").textContent =
+"写真：Wikimedia Commons";
+} else {
+card.querySelector(".small").textContent =
+"写真が見つかりませんでした。";
+}
+} catch (error) {
+card.querySelector(".small").textContent =
+"写真を読み込めませんでした。通信を確認してね。";
+}
+}
+}
+</script>
+
+</body>
+</html>
